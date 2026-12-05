@@ -1,0 +1,19 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: ecolab-db
+    environment:
+      POSTGRES_DB: ecolab
+      POSTGRES_USER: ecolab
+      POSTGRES_PASSWORD: ecolab
+    ports:
+      - "5433:5432"   # hôte 5433 -> conteneur 5432 (5432 déjà pris par le Postgres Windows)
+    volumes:
+      - ecolab-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ecolab -d ecolab"]
+      interval: 5s
+      retries: 10
+
+volumes:
+  ecolab-data:

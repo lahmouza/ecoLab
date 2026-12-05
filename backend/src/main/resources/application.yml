@@ -1,0 +1,19 @@
+spring:
+  application:
+    name: ecolab
+  datasource:
+    url: jdbc:postgresql://localhost:5433/ecolab   # 5433 : le 5432 est pris par le PostgreSQL Windows natif
+    username: ecolab
+    password: ecolab
+  jpa:
+    hibernate:
+      ddl-auto: validate     # Hibernate vérifie le schéma, mais c'est Flyway qui le crée
+    open-in-view: false
+    properties:
+      hibernate.format_sql: true
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+server:
+  port: 8080
