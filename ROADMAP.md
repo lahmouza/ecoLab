@@ -118,29 +118,32 @@ Chaque étape : 🎯 objectif · 📚 à apprendre · ✅ tâches · 🧪 critè
 
 ### Étape 1 — Entités, migrations, CRUD équipements (1 jour)
 📚 JPA (`@Entity`, `@Enumerated(STRING)`, `@ManyToMany`), Flyway, DTO vs entité, `@Valid`, `@RestControllerAdvice`.
-- [ ] `V1__init.sql` : tables `users`, `equipment`
-- [ ] `V2__seed.sql` : ~20 équipements dans 3 salles (Lab A, Lab B, Salle serveurs)
-- [ ] Entité `Equipment` + enums `EquipmentType`, `PowerStatus`
-- [ ] `EquipmentRepository` + filtres (Specification JPA ou `@Query` avec paramètres optionnels)
-- [ ] `EquipmentService` + `EquipmentController` (CRUD + filtres)
-- [ ] DTO (`EquipmentDto`, `CreateEquipmentRequest`) — utiliser des `record` Java
-- [ ] Gestion d'erreurs globale : 404, 400 (validation) → JSON propre
-- [ ] Swagger : ajouter `springdoc-openapi-starter-webmvc-ui` → `/swagger-ui.html`
+- [x] `db/migration/V1__create_equipment.sql` (la table `users` arrive avec l'étape 2)
+- [x] `db/seed/V1_1__seed_equipment.sql` : 20 équipements dans 3 salles (profil `dev` uniquement)
+- [x] Entité `Equipment` + enums `EquipmentType`, `PowerStatus`
+- [x] `EquipmentRepository` + filtres (`EquipmentSpecifications`)
+- [x] `EquipmentService` + `EquipmentController` (CRUD + filtres + pagination + `PATCH /status`)
+- [x] DTO en `record` : `EquipmentRequest`, `EquipmentResponse`, `StatusChangeRequest`, `PageResponse`
+- [x] Gestion d'erreurs globale (`ProblemDetail`) : 400, 404, 409
+- [x] Swagger (springdoc 3.x) → `/swagger-ui.html`
+- [x] Tests d'intégration `EquipmentControllerTest` (10 tests)
 
 🧪 Tester tous les endpoints dans Swagger/Postman ; `?search=osc&room=Lab A` filtre correctement.
 
 ---
 
 ### Étape 2 — Sécurité : inscription, login JWT, rôles (1,5 jour)
-📚 Spring Security 6 (`SecurityFilterChain`, `OncePerRequestFilter`), BCrypt, structure d'un JWT, `@PreAuthorize`, CORS.
-- [ ] Entité `User` + enum `Role`, `UserRepository.findByEmail`
-- [ ] `PasswordEncoder` BCrypt
-- [ ] `JwtService` : générer / valider le token (sub = email, claim `role`, expiration 1–8 h). Clé secrète dans `application.yml` (variable d'env en prod)
-- [ ] `JwtAuthFilter` : lit `Authorization: Bearer`, valide, remplit le `SecurityContext`
-- [ ] `SecurityConfig` : stateless, CSRF désactivé, `/api/auth/**` public, le reste authentifié, CORS pour `http://localhost:4200`
-- [ ] `AuthController` : register, login, me
-- [ ] `@EnableMethodSecurity` + `@PreAuthorize("hasRole('ADMIN')")` sur create/update/delete équipement
-- [ ] Seed d'un compte admin (`admin@ecolab.dev` / mot de passe hashé)
+📚 Spring Security 7 (`SecurityFilterChain`, resource server JWT), BCrypt, structure d'un JWT, `@PreAuthorize`, CORS.
+- [x] Entité `User` + enum `Role`, `UserRepository.findByEmail`
+- [x] `PasswordEncoder` BCrypt
+- [x] Dépendance `spring-boot-starter-security-oauth2-resource-server` ; `JwtEncoder` / `JwtDecoder` HS256 ; clé dans `JWT_SECRET`
+- [x] `TokenService` : émet le JWT (sub = email, claim `roles`, expiration 1 h)
+- [x] Validation du JWT par le resource server (pas de filtre maison) + conversion `roles` → `ROLE_*`
+- [x] `SecurityConfig` : stateless, CSRF désactivé, `/api/auth/**` public, le reste authentifié, CORS pour `http://localhost:4200`
+- [x] `AuthController` : register, login, me
+- [x] `@EnableMethodSecurity` + `@PreAuthorize("hasRole('ADMIN')")` sur create/update/delete équipement
+- [x] Migration `V2__create_users.sql` + seed `V2_1__seed_users.sql` (`admin@ecolab.dev` / `Admin123!`, `user@ecolab.dev` / `User1234!`)
+- [x] Tests : `AuthControllerTest` (13, vrais JWT) + cas USER/ADMIN dans `EquipmentControllerTest` → 29 tests verts
 
 🧪 Sans token → 401 ; USER qui supprime un équipement → 403 ; ADMIN → 204.
 
@@ -149,18 +152,20 @@ Chaque étape : 🎯 objectif · 📚 à apprendre · ✅ tâches · 🧪 critè
 ---
 
 ### Étape 3 — Audit log (½ jour)
-📚 `SecurityContextHolder` pour récupérer l'utilisateur courant, transactions (`@Transactional`).
-- [ ] Migration `V3__audit.sql` : `audit_log`, `status_event`
-- [ ] `AuditService.log(actor, action, entityType, entityId, details)`
-- [ ] `CurrentUser` helper : renvoie l'email courant ou `"SYSTEM"` (pour le scheduler)
-- [ ] Méthode centrale `EquipmentService.changeStatus(id, newStatus, actor)` qui :
+📚 `SecurityContextHolder` pour récupérer l'utilisateur courant, transactions (`@Transactional`), JSONB, triggers PostgreSQL.
+- [ ] Migration `V3__create_audit.sql` : `audit_log` (append-only, trigger anti-UPDATE/DELETE), `status_event` (avec puissances figées), index, reprise de l'état initial des équipements existants
+- [ ] Entités `AuditEntry`, `StatusEvent` + enums `AuditAction`, `EntityType`
+- [ ] `CurrentActorProvider` : email de l'utilisateur connecté, ou `"SYSTEM"` hors requête HTTP (scheduler)
+- [ ] `AuditService.record(action, entityType, entityId, summary, details)` dans la **même transaction** que l'action
+- [ ] Méthode centrale `EquipmentService.changeStatus(...)` qui :
   1. ne fait rien si le statut est identique,
   2. met à jour l'équipement,
   3. écrit un `status_event`,
   4. écrit un `audit_log`.
   → **Tout** changement d'état passe par là (manuel ou scheduler).
-- [ ] Endpoint `GET /api/audit` paginé (`Pageable`), ADMIN uniquement
-- [ ] Logger aussi création/modif/suppression d'équipements et de plannings
+- [ ] Audit de la création / modification (champs modifiés avant → après) / suppression (instantané) d'équipements, et de l'inscription
+- [ ] Endpoint `GET /api/audit` paginé et filtrable (acteur, action, entité, période), ADMIN uniquement
+- [ ] Tests : ligne d'audit + status_event créés, rien si statut inchangé, USER → 403 sur `/api/audit`, trigger d'immuabilité
 
 🧪 Changer un statut via l'API → une ligne d'audit avec ton email apparaît.
 

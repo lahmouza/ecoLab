@@ -9,13 +9,13 @@ import org.springframework.context.annotation.Configuration;
 
 /**
  * Documentation Swagger : http://localhost:8080/swagger-ui.html
- * Bouton "Authorize" → dev / dev (HTTP Basic, deviendra "Bearer JWT" à l'étape 2).
+ * 1) POST /api/auth/login (admin@ecolab.dev / Admin123!)  2) copier "token"  3) bouton "Authorize".
  */
 @Configuration
 @OpenAPIDefinition(
         info = @Info(title = "EcoLab API", version = "v1",
                 description = "Planificateur de mise en veille / arrêt des équipements de laboratoire"),
-        security = @SecurityRequirement(name = "basicAuth"))
-@SecurityScheme(name = "basicAuth", type = SecuritySchemeType.HTTP, scheme = "basic")
+        security = @SecurityRequirement(name = "bearerAuth"))
+@SecurityScheme(name = "bearerAuth", type = SecuritySchemeType.HTTP, scheme = "bearer", bearerFormat = "JWT")
 public class OpenApiConfig {
 }

@@ -21,7 +21,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @AutoConfigureMockMvc
 @Transactional
-@WithMockUser
+@WithMockUser(roles = "ADMIN") // par défaut un ADMIN ; les tests USER le précisent
 class EquipmentControllerTest {
 
     private static final String VALID_BODY = """
@@ -115,4 +115,40 @@ class EquipmentControllerTest {
                 .andExpect(status().isUnauthorized());
     }
 
+    // ---------- Autorisations par rôle ----------
+
+    @Test
+    @WithMockUser(roles = "USER")
+    void user_canListEquipment() throws Exception {
+        mvc.perform(get("/api/equipment")).andExpect(status().isOk());
+    }
+
+    @Test
+    @WithMockUser(roles = "USER")
+    void user_cannotCreate_returns403() throws Exception {
+        mvc.perform(post("/api/equipment").contentType(MediaType.APPLICATION_JSON).content(VALID_BODY))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.title", is("Accès refusé")));
+    }
+
+    @Test
+    @WithMockUser(roles = "USER")
+    void user_cannotUpdate_returns403() throws Exception {
+        mvc.perform(put("/api/equipment/1").contentType(MediaType.APPLICATION_JSON).content(VALID_BODY))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @WithMockUser(roles = "USER")
+    void user_cannotDelete_returns403() throws Exception {
+        mvc.perform(delete("/api/equipment/1")).andExpect(status().isForbidden());
+    }
+
+    @Test
+    @WithMockUser(roles = "USER")
+    void user_canChangeStatus() throws Exception {
+        mvc.perform(patch("/api/equipment/1/status").contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"SLEEP\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status", is("SLEEP")));
+    }
 }

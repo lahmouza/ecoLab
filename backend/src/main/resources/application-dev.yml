@@ -7,10 +7,11 @@ spring:
   flyway:
     # db/seed = données de démo, chargées uniquement en dev (jamais en prod)
     locations: classpath:db/migration,classpath:db/seed
-  security:
-    user:                      # TEMPORAIRE (étape 1) : compte HTTP Basic remplacé par JWT à l'étape 2
-      name: dev
-      password: dev
+
+ecolab:
+  jwt:
+    # Clé de DEV uniquement. En prod : variable d'environnement JWT_SECRET (jamais commitée).
+    secret: DolPknN4B91j23w/aM9eauz6FHrE9NwDmOEXgng638g=
 
 logging:
   level:
