@@ -1,0 +1,17 @@
+# Profil de développement local (actif par défaut).
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5433/ecolab   # 5433 : le 5432 est pris par le PostgreSQL Windows natif
+    username: ecolab
+    password: ecolab
+  flyway:
+    # db/seed = données de démo, chargées uniquement en dev (jamais en prod)
+    locations: classpath:db/migration,classpath:db/seed
+  security:
+    user:                      # TEMPORAIRE (étape 1) : compte HTTP Basic remplacé par JWT à l'étape 2
+      name: dev
+      password: dev
+
+logging:
+  level:
+    org.hibernate.SQL: debug   # affiche les requêtes SQL générées
